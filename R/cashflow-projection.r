@@ -131,8 +131,10 @@
     run_parallel = run_parallel, n_cores = n_cores,
     asset_dcf = asset_dcf, terminal_balance = terminal_balance,
     recovery_basis = recovery_basis,
-    recovery_rate = credit_vectors$recovery_rate,
-    recovery_lag = credit_vectors$recovery_lag
+    # Exact lookups: `$` would partially match `recovery_rates`, the array,
+    # when the credit vectors carry no recovery_rate of their own.
+    recovery_rate = credit_vectors[["recovery_rate"]],
+    recovery_lag = credit_vectors[["recovery_lag"]]
   )
 
   results

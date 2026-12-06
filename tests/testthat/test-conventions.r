@@ -198,3 +198,21 @@ test_that("defaults in the last lag months are still recovered", {
                                terminal_balance = "drop")
   expect_equal(sum(recovered(dropped)), 0.6 * sum(defaulted(dropped)[1:18]))
 })
+
+test_that("credit vectors with no recovery_rate are not read as having one", {
+  utils::data("sample_abs_data", package = "oasr", envir = environment())
+  loan <- sample_abs_data[1, ]
+  loan$age <- loan$term - 24
+  # recovery_lag but no recovery_rate: `$recovery_rate` would partially match
+  # the recovery_rates array; the projection must fall back to the balance
+  # basis and use that array as recovery rates.
+  credit <- list(
+    prepay_rates   = array(0, c(1, 24, 1)),
+    default_rates  = array(0.01, c(1, 24, 1)),
+    recovery_rates = array(0.004, c(1, 24, 1)),
+    recovery_lag   = 0
+  )
+  cf <- project_cashflows(loan, credit, n_periods = 24)
+  bal <- project_cashflows(loan, credit, n_periods = 24, recovery_basis = "balance")
+  expect_identical(cf, bal)
+})
