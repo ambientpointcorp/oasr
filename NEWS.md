@@ -1,4 +1,21 @@
-# oasr 0.1.0.9003 (development)
+# oasr 0.1.0.9004 (development)
+
+## Bug fixes
+
+* `run_oas_sensitivity()` and `create_oas_surface()` re-solve a structured
+  result on its bonds. `calculate_oas()` did not record `deal_structure` in
+  the result's `options`, so every re-solve priced the whole collateral pool
+  against the bond price: on the test fixture the zero-shift row came back at
+  282.7 bps beside a structured base of 253.4. `options` now carries
+  `deal_structure`, and a structured result saved before this change is
+  refused with an error asking for a fresh `calculate_oas()` rather than
+  re-solved as the pool.
+* The re-solve also uses the base result's `search_range` and `tolerance`,
+  now recorded in `options` too. It used the defaults, so a base solved on a
+  narrower range or a tighter tolerance was re-solved on different ones.
+  Results saved without them still fall back to the defaults.
+
+# oasr 0.1.0.9003
 
 ## Breaking changes
 
