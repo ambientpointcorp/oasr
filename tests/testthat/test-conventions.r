@@ -253,3 +253,30 @@ test_that("loss is the unrecovered default, realized with its recovery", {
     recovery_rates = array(0.004, c(1, 24, 1))), n_periods = 24)
   expect_equal(col(bal, 5), col(bal, 4) - col(bal, 6))
 })
+
+test_that("a sensitivity re-solves a structured result on its bonds", {
+  f <- oasr_fixture()
+  r <- calculate_oas(f$asset_data, f$rate_paths, f$prepay_model, market_price = 101.5,
+                     deal_structure = f$deal_structure, verbose = FALSE)
+  expect_identical(r$options$deal_structure, f$deal_structure)
+
+  sens <- run_oas_sensitivity(r, sensitivity_type = "rates", rate_shifts = c(0),
+                              max_iterations = 30, verbose = FALSE)
+  pool <- calculate_oas(f$asset_data, f$rate_paths, f$prepay_model,
+                        market_price = 101.5, verbose = FALSE)
+
+  # The zero-shift row sits beside its structured base, not beside the
+  # collateral pool it was re-solved as before the deal structure travelled
+  # with the result. Not asserted equal: the sensitivity re-solves under its
+  # own iteration budget.
+  expect_lt(abs(sens$rate_sensitivity$oas[1] - r$oas), 2)
+  expect_gt(abs(pool$oas - r$oas), 10)
+
+  # A structured result from before the deal structure was recorded is
+  # refused rather than silently re-solved as the pool.
+  legacy <- r
+  legacy$options$deal_structure <- NULL
+  expect_error(run_oas_sensitivity(legacy, sensitivity_type = "rates",
+                                   rate_shifts = c(0), verbose = FALSE),
+               "does not record its deal structure")
+})

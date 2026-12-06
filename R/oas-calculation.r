@@ -262,8 +262,11 @@ calculate_oas <- function(asset_data, rate_paths, prepay_model, market_price,
 
   # The conventions this solve ran under, so a sensitivity or surface built
   # from it re-solves on the same basis rather than silently reverting to the
-  # defaults.
+  # defaults. The deal structure is among them: without it a structured
+  # result was re-solved as the whole collateral pool, so even a zero shift
+  # returned a different spread from the base.
   result$options <- list(
+    deal_structure = deal_structure,
     reference_key = reference_key,
     discounting = discounting,
     accrual_method = accrual_method,

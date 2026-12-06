@@ -1,7 +1,10 @@
 #' @title Re-solve on the Same Conventions (Internal)
 #' @description Re-runs \code{\link{calculate_oas}} with whatever conventions
-#'   the base result was solved under. Results from before \code{options} was
-#'   recorded fall back to the function defaults.
+#'   the base result was solved under, including its deal structure, so a
+#'   structured result is re-solved on its bonds. Results from before
+#'   \code{options} was recorded fall back to the function defaults. A
+#'   structured result from before \code{options} carried the deal structure
+#'   is refused rather than re-solved as the whole pool.
 #'
 #' @keywords internal
 #' @noRd
@@ -12,7 +15,13 @@
     prepay_model = prepay_model, market_price = market_price,
     max_iterations = max_iterations, verbose = FALSE
   )
-  do.call(calculate_oas, c(args, oas_result$options))
+  opts <- oas_result$options
+  if (!"deal_structure" %in% names(opts) && !is.null(oas_result$structured_cashflows)) {
+    stop("This structured OAS result predates oasr 0.1.0.9004 and does not ",
+         "record its deal structure, so it cannot be re-solved on its bonds. ",
+         "Re-run calculate_oas() and use the new result.", call. = FALSE)
+  }
+  do.call(calculate_oas, c(args, opts))
 }
 
 #' @title Scale a Prepayment Model (Internal)
