@@ -71,14 +71,14 @@
        scheduled principal 2016281.0000
                 prepayment 1238195.0000
                    default  110266.0000
-                  recovery   71281.0000
+                  recovery   71673.0000
                   interest 1243362.0000
                  servicing   57109.0000
-                     total 4512009.0000
-          mean PV at 100bp 3754084.0000
+                     total 4512401.0000
+          mean PV at 100bp 3754353.0000
                WAL (years)       6.0530
-                  duration      -5.1366
-                 convexity      38.1540
+                  duration      -5.1371
+                 convexity      38.1620
 
 # the legacy conventions still reproduce the pre-Phase-4 figures
 

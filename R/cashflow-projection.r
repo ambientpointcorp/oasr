@@ -131,8 +131,10 @@
     run_parallel = run_parallel, n_cores = n_cores,
     asset_dcf = asset_dcf, terminal_balance = terminal_balance,
     recovery_basis = recovery_basis,
-    recovery_rate = credit_vectors$recovery_rate,
-    recovery_lag = credit_vectors$recovery_lag
+    # Exact lookups: `$` would partially match `recovery_rates`, the array,
+    # when the credit vectors carry no recovery_rate of their own.
+    recovery_rate = credit_vectors[["recovery_rate"]],
+    recovery_lag = credit_vectors[["recovery_lag"]]
   )
 
   results
@@ -297,6 +299,25 @@
     }
 
     remaining_balance <- new_balance
+  }
+
+  # Recovery on a default arrives recovery_lag months after it, so the loop
+  # ending -- at maturity, or once the balance has run off -- leaves the last
+  # lag months of defaults unrecovered. Pay each in the period it falls due.
+  # One that falls due past the horizon follows terminal_balance: returned in
+  # the last period, or dropped.
+  if (track_defaults && recovery_lag > 0 && last_t > 0) {
+    for (src in seq.int(max(1L, last_t - recovery_lag + 1L), last_t)) {
+      amount <- default_history[src] * recovery_rate
+      if (amount == 0) next
+      due <- src + recovery_lag
+      if (due > n_periods) {
+        if (!identical(terminal_balance, "return")) next
+        due <- n_periods
+      }
+      cf_matrix[due, 6] <- cf_matrix[due, 6] + amount
+      cf_matrix[due, total_idx] <- cf_matrix[due, total_idx] + amount
+    }
   }
 
   # Whatever is still outstanding when the projection stops. Dropping it prices

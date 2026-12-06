@@ -1,4 +1,4 @@
-# oasr 0.1.0.9000 (development)
+# oasr 0.1.0.9001 (development)
 
 ## Breaking changes
 
@@ -73,6 +73,14 @@ previous release bit for bit.
 
 ## Bug fixes
 
+* With a recovery lag, the defaults recovery basis now recovers the last
+  `recovery_lag` months of defaults. The projection stopped at maturity, or
+  as soon as the balance ran off, so those recoveries were never paid. Each
+  is now paid in the period it falls due; one that falls due past the
+  horizon is returned in the last period or dropped, following
+  `terminal_balance`. On the test fixture (12-month lag) recovery rises from
+  64.6% to 65.0% of defaults, the model's stated rate, and mean PV at 100bp
+  rises 0.007%.
 * The structured branch of `calculate_oas()` applied the bond weights and then
   divided by total bond balance a second time. On `sample_deal_structure` that
   put the price near 60 when it belonged near 103, so the structured path could
