@@ -74,7 +74,9 @@ where component is:
 \item{2}{Scheduled principal}
 \item{3}{Prepayment}
 \item{4}{Default}
-\item{5}{Loss}
+\item{5}{Loss: defaulted principal not recovered, realized when the
+default is liquidated (\code{recovery_lag} periods after it, on the
+defaults basis) together with its recovery}
 \item{6}{Recovery}
 \item{7}{Interest}
 \item{8}{Servicing}

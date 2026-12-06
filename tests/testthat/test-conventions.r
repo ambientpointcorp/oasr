@@ -216,3 +216,40 @@ test_that("credit vectors with no recovery_rate are not read as having one", {
   bal <- project_cashflows(loan, credit, n_periods = 24, recovery_basis = "balance")
   expect_identical(cf, bal)
 })
+
+test_that("loss is the unrecovered default, realized with its recovery", {
+  utils::data("sample_abs_data", package = "oasr", envir = environment())
+  loan <- sample_abs_data[1, ]
+  loan$age <- loan$term - 24
+  credit <- function(n, lag) list(
+    prepay_rates   = array(0, c(1, n, 1)),
+    default_rates  = array(0.01, c(1, n, 1)),
+    recovery_rates = array(0, c(1, n, 1)),
+    recovery_rate  = 0.6,
+    recovery_lag   = lag
+  )
+  col <- function(cf, j) cf[[1]][, j, 1]
+
+  # no lag: the period's default times severity
+  now <- project_cashflows(loan, credit(36, 0), n_periods = 36)
+  expect_equal(col(now, 5), 0.4 * col(now, 4))
+
+  # a lag of 6: realized at liquidation, defaults in the final months included
+  later <- project_cashflows(loan, credit(36, 6), n_periods = 36)
+  expect_equal(col(later, 5)[1:6], rep(0, 6))
+  expect_equal(col(later, 5)[7:30], 0.4 * col(later, 4)[1:24])
+  expect_equal(col(later, 5) + col(later, 6), c(rep(0, 6), col(later, 4)[1:30]))
+  expect_equal(sum(col(later, 5)), 0.4 * sum(col(later, 4)))
+
+  # past the horizon: realized in the last period when the balance is returned
+  kept <- project_cashflows(loan, credit(24, 6), n_periods = 24,
+                            terminal_balance = "return")
+  expect_equal(sum(col(kept, 5)), 0.4 * sum(col(kept, 4)))
+
+  # the balance basis has no rate to split with: default less recovery
+  bal <- project_cashflows(loan, list(
+    prepay_rates   = array(0, c(1, 24, 1)),
+    default_rates  = array(0.01, c(1, 24, 1)),
+    recovery_rates = array(0.004, c(1, 24, 1))), n_periods = 24)
+  expect_equal(col(bal, 5), col(bal, 4) - col(bal, 6))
+})

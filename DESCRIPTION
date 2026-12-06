@@ -1,6 +1,6 @@
 Package: oasr
 Title: Option-Adjusted Spread Analysis for Fixed Income Securities
-Version: 0.1.0.9001
+Version: 0.1.0.9002
 Authors@R: 
     person("Ariel", "R. H.", email = "ariel@ambientpointcorp.com", role = c("aut", "cre"))
 Description: A comprehensive toolkit for option-adjusted spread (OAS) analysis 
@@ -13,7 +13,6 @@ Description: A comprehensive toolkit for option-adjusted spread (OAS) analysis
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
 Imports: 
     dnsr (>= 0.7.0),
     ggplot2,
@@ -38,3 +37,4 @@ BugReports: https://github.com/ambientpointcorp/oasr/issues
 LazyData: true
 Remotes: 
     ambientpointcorp/dnsr
+Config/roxygen2/version: 8.1.2
