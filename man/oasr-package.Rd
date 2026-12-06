@@ -19,8 +19,22 @@ The main entry points are:
 \item \code{\link{run_oas_sensitivity}}: perform sensitivity analysis
 }
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/ambientpointcorp/oasr}
+  \item \url{https://ambientpointcorp.github.io/oasr}
+  \item Report bugs at \url{https://github.com/ambientpointcorp/oasr/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Ariel R. H. \email{ariel@ambientpointcorp.com}
+
+Authors:
+\itemize{
+  \item Ariel R. H. \email{ariel@ambientpointcorp.com}
+}
 
 }
 \keyword{internal}

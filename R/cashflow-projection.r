@@ -267,14 +267,26 @@
     balance_after_scheduled <- remaining_balance - principal_payment
     prepayment <- balance_after_scheduled * smm * (1 - mdr)
     default_amount <- balance_after_scheduled * mdr
-    loss_amount <- default_amount
 
+    # Loss is the defaulted principal not recovered, realized when the default
+    # is liquidated -- recovery_lag periods after it -- together with its
+    # recovery, so Loss + Recovery is the default liquidated in the period. On
+    # the balance basis there is no scalar rate to split a default with, and
+    # recovery is taken in the period of default: the loss is that period's
+    # default less its recovery.
     if (track_defaults) {
       default_history[t] <- default_amount
       src <- t - recovery_lag
-      recovery_amount <- if (src >= 1) default_history[src] * recovery_rate else 0
+      if (src >= 1) {
+        recovery_amount <- default_history[src] * recovery_rate
+        loss_amount <- default_history[src] * (1 - recovery_rate)
+      } else {
+        recovery_amount <- 0
+        loss_amount <- 0
+      }
     } else {
       recovery_amount <- balance_after_scheduled * recovery_rates[path_idx, t, asset_idx]
+      loss_amount <- default_amount - recovery_amount
     }
 
     new_balance <- remaining_balance - principal_payment - prepayment - default_amount
@@ -301,22 +313,23 @@
     remaining_balance <- new_balance
   }
 
-  # Recovery on a default arrives recovery_lag months after it, so the loop
-  # ending -- at maturity, or once the balance has run off -- leaves the last
-  # lag months of defaults unrecovered. Pay each in the period it falls due.
-  # One that falls due past the horizon follows terminal_balance: returned in
-  # the last period, or dropped.
+  # A default is liquidated recovery_lag months after it, so the loop ending
+  # -- at maturity, or once the balance has run off -- leaves the last lag
+  # months of defaults unliquidated. Realize each, its recovery and its loss,
+  # in the period it falls due. One that falls due past the horizon follows
+  # terminal_balance: realized in the last period, or dropped.
   if (track_defaults && recovery_lag > 0 && last_t > 0) {
     for (src in seq.int(max(1L, last_t - recovery_lag + 1L), last_t)) {
-      amount <- default_history[src] * recovery_rate
-      if (amount == 0) next
+      if (default_history[src] == 0) next
       due <- src + recovery_lag
       if (due > n_periods) {
         if (!identical(terminal_balance, "return")) next
         due <- n_periods
       }
-      cf_matrix[due, 6] <- cf_matrix[due, 6] + amount
-      cf_matrix[due, total_idx] <- cf_matrix[due, total_idx] + amount
+      recovered <- default_history[src] * recovery_rate
+      cf_matrix[due, 5] <- cf_matrix[due, 5] + default_history[src] * (1 - recovery_rate)
+      cf_matrix[due, 6] <- cf_matrix[due, 6] + recovered
+      cf_matrix[due, total_idx] <- cf_matrix[due, total_idx] + recovered
     }
   }
 
@@ -499,7 +512,9 @@
 #'   \item{2}{Scheduled principal}
 #'   \item{3}{Prepayment}
 #'   \item{4}{Default}
-#'   \item{5}{Loss}
+#'   \item{5}{Loss: defaulted principal not recovered, realized when the
+#'     default is liquidated (\code{recovery_lag} periods after it, on the
+#'     defaults basis) together with its recovery}
 #'   \item{6}{Recovery}
 #'   \item{7}{Interest}
 #'   \item{8}{Servicing}
@@ -687,7 +702,7 @@ aggregate_cashflows <- function(cashflows, asset_data, deal_structure, verbose =
       # Sum across all loans
       total_principal <- sum(loan_cf[2, ]) + sum(loan_cf[3, ])  # Scheduled + prepayments
       total_interest <- sum(loan_cf[7, ]) - sum(loan_cf[8, ])  # Interest - servicing
-      total_losses <- sum(loan_cf[5, ]) - sum(loan_cf[6, ])  # Losses - recoveries
+      total_losses <- sum(loan_cf[5, ])  # realized loss, already net of recovery
 
       # Allocate principal based on waterfall rule
       principal_allocation <- numeric(n_bonds)
@@ -910,7 +925,9 @@ calculate_average_life <- function(cashflows, asset_level = TRUE,
 #'   \item{2}{Scheduled principal}
 #'   \item{3}{Prepayment}
 #'   \item{4}{Default}
-#'   \item{5}{Loss}
+#'   \item{5}{Loss: defaulted principal not recovered, realized when the
+#'     default is liquidated (\code{recovery_lag} periods after it, on the
+#'     defaults basis) together with its recovery}
 #'   \item{6}{Recovery}
 #'   \item{7}{Interest}
 #'   \item{8}{Servicing}

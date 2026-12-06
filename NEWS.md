@@ -1,7 +1,22 @@
-# oasr 0.1.0.9001 (development)
+# oasr 0.1.0.9002 (development)
 
 ## Breaking changes
 
+* The loss component (column 5) is now the defaulted principal not
+  recovered, realized when the default is liquidated, `recovery_lag` periods
+  after it on the defaults basis, together with its recovery. So
+  `Loss + Recovery` is the default liquidated in a period, and over the life
+  `Loss` sums to defaults less recoveries. It was a copy of the default
+  column. On the balance basis, which has no scalar rate, it is the period's
+  default less its recovery. Code that netted recovery out of the loss
+  column itself -- `(loss - recovery)`, or severity as
+  `(loss - recovery) / loss` -- now double-counts recovery: read the loss
+  column directly, and take severity as `loss / (loss + recovery)`.
+* `aggregate_cashflows()` writes bonds down by the realized loss. It took
+  each period's loss less that period's recovery, which ignored the
+  recovery lag. On the test fixture (12-month lag), lifetime write-downs are
+  unchanged at 38,593, all to the junior bond; they now fall when the
+  defaults are liquidated.
 * `sample_abs_data` is now a genuine loan-level dataset: twelve fixed-rate
   mortgages with `original_balance`, `balance`, `wac`, `servicing`, `io_strip`,
   `accrual_method`, `term`, `age`, `ltv`, `fico` and three descriptive columns.
