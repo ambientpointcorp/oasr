@@ -699,8 +699,14 @@ aggregate_cashflows <- function(cashflows, asset_data, deal_structure, verbose =
       # explicitly because `[t, , ]` collapses to a vector for a one-asset pool.
       loan_cf <- matrix(cashflows[[i]][t, , ], nrow = n_components, ncol = n_assets)
 
-      # Sum across all loans
-      total_principal <- sum(loan_cf[2, ]) + sum(loan_cf[3, ])  # Scheduled + prepayments
+      # Sum across all loans. Recovery is principal returned on a defaulted
+      # balance, so it is paid to the bonds with the rest of principal; the
+      # unrecovered part is the realized loss, written down below. Together
+      # they retire the defaulted balance, so the bonds amortise with the
+      # pool. Paying out only scheduled principal and prepayments, as this
+      # did, left the recovered part of every default on the bonds for good.
+      total_principal <- sum(loan_cf[2, ]) + sum(loan_cf[3, ]) +
+        sum(loan_cf[6, ])  # scheduled + prepayments + recoveries
       total_interest <- sum(loan_cf[7, ]) - sum(loan_cf[8, ])  # Interest - servicing
       total_losses <- sum(loan_cf[5, ])  # realized loss, already net of recovery
 
@@ -760,15 +766,18 @@ aggregate_cashflows <- function(cashflows, asset_data, deal_structure, verbose =
         stop("Unknown interest waterfall rule: ", deal_structure$waterfall$interest)
       }
 
-      # Allocate losses based on waterfall rule
+      # Allocate losses based on waterfall rule, against what principal has
+      # left outstanding: sizing both against the opening balance let a bond
+      # be paid down and written down for the same amount, and go negative.
       loss_allocation <- numeric(n_bonds)
+      balances_after_principal <- bond_balances - principal_allocation
 
       if (deal_structure$waterfall$losses == "reverse_sequential") {
         # Reverse sequential: allocate losses to lowest bonds first
         remaining_losses <- total_losses
 
         for (b in n_bonds:1) {
-          loss_allocation[b] <- min(remaining_losses, bond_balances[b])
+          loss_allocation[b] <- min(remaining_losses, balances_after_principal[b])
           remaining_losses <- remaining_losses - loss_allocation[b]
 
           if (remaining_losses <= 0) {
@@ -777,12 +786,12 @@ aggregate_cashflows <- function(cashflows, asset_data, deal_structure, verbose =
         }
       } else if (deal_structure$waterfall$losses == "pro_rata") {
         # Pro-rata: allocate proportionally to current balance
-        total_bond_balance <- sum(bond_balances)
+        total_bond_balance <- sum(balances_after_principal)
         if (total_bond_balance > 0) {
-          loss_allocation <- total_losses * (bond_balances / total_bond_balance)
+          loss_allocation <- total_losses * (balances_after_principal / total_bond_balance)
 
           # Ensure we don't allocate more than remaining balance
-          loss_allocation <- pmin(loss_allocation, bond_balances)
+          loss_allocation <- pmin(loss_allocation, balances_after_principal)
         }
       } else {
         stop("Unknown losses waterfall rule: ", deal_structure$waterfall$losses)
