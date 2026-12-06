@@ -50,6 +50,8 @@
       $iterations : numeric [1]
       $search_range : numeric [2]
       $options$deal_structure : NULL [0]
+      $options$search_range : numeric [2]
+      $options$tolerance : numeric [1]
       $options$reference_key : character [1]
       $options$discounting : character [1]
       $options$accrual_method : character [1]

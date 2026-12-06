@@ -10,6 +10,10 @@
   `deal_structure`, and a structured result saved before this change is
   refused with an error asking for a fresh `calculate_oas()` rather than
   re-solved as the pool.
+* The re-solve also uses the base result's `search_range` and `tolerance`,
+  now recorded in `options` too. It used the defaults, so a base solved on a
+  narrower range or a tighter tolerance was re-solved on different ones.
+  Results saved without them still fall back to the defaults.
 
 # oasr 0.1.0.9003
 

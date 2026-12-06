@@ -280,3 +280,20 @@ test_that("a sensitivity re-solves a structured result on its bonds", {
                                    rate_shifts = c(0), verbose = FALSE),
                "does not record its deal structure")
 })
+
+test_that("a sensitivity re-solves on the base result's search range and tolerance", {
+  f <- oasr_fixture()
+  # The pool's OAS sits near 283 bps, so a range capped at 150 cannot reach
+  # it: the base pins at the cap, and a re-solve on the default range would
+  # not.
+  r <- calculate_oas(f$asset_data, f$rate_paths, f$prepay_model, market_price = 101.5,
+                     search_range = c(-100, 150), tolerance = 0.001, verbose = FALSE)
+  expect_equal(r$options$search_range, c(-100, 150))
+  expect_equal(r$options$tolerance, 0.001)
+
+  sens <- suppressWarnings(run_oas_sensitivity(r, sensitivity_type = "rates",
+                                               rate_shifts = c(0), max_iterations = 30,
+                                               verbose = FALSE))
+  expect_lte(sens$rate_sensitivity$oas[1], 150)
+  expect_lt(abs(sens$rate_sensitivity$oas[1] - r$oas), 2)
+})
