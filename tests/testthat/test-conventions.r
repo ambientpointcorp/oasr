@@ -166,3 +166,35 @@ test_that("plot sampling is reproducible when seeded", {
   b <- plot_rate_paths(f$rate_paths, seed = 7)$data
   expect_equal(a, b)
 })
+
+test_that("defaults in the last lag months are still recovered", {
+  utils::data("sample_abs_data", package = "oasr", envir = environment())
+  loan <- sample_abs_data[1, ]
+  loan$age <- loan$term - 24            # 24 months left
+  lag <- 6
+  credit <- function(n) list(
+    prepay_rates   = array(0, c(1, n, 1)),
+    default_rates  = array(0.01, c(1, n, 1)),
+    recovery_rates = array(0, c(1, n, 1)),
+    recovery_rate  = 0.6,
+    recovery_lag   = lag
+  )
+  recovered <- function(cf) cf[[1]][, 6, 1]
+  defaulted <- function(cf) cf[[1]][, 4, 1]
+
+  # a horizon past maturity: every default recovered, lag months after it
+  cf <- project_cashflows(loan, credit(60), n_periods = 60)
+  expect_equal(sum(recovered(cf)), 0.6 * sum(defaulted(cf)))
+  expect_equal(recovered(cf)[25:30], 0.6 * defaulted(cf)[19:24])
+  expect_true(all(recovered(cf)[31:60] == 0))
+  expect_equal(sum(cf[[1]][, 9, 1]),
+               sum(cf[[1]][, c(2, 3, 6, 7), 1]) - sum(cf[[1]][, 8, 1]))
+
+  # the horizon at maturity: what falls due past it follows terminal_balance
+  kept <- project_cashflows(loan, credit(24), n_periods = 24,
+                            terminal_balance = "return")
+  expect_equal(sum(recovered(kept)), 0.6 * sum(defaulted(kept)))
+  dropped <- project_cashflows(loan, credit(24), n_periods = 24,
+                               terminal_balance = "drop")
+  expect_equal(sum(recovered(dropped)), 0.6 * sum(defaulted(dropped)[1:18]))
+})
