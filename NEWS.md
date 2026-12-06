@@ -1,4 +1,4 @@
-# oasr 0.1.0.9002 (development)
+# oasr 0.1.0.9003 (development)
 
 ## Breaking changes
 
@@ -88,6 +88,17 @@ previous release bit for bit.
 
 ## Bug fixes
 
+* `aggregate_cashflows()` pays recoveries to the bonds as principal. It
+  distributed only scheduled principal and prepayments while writing bonds
+  down by the net loss, so the recovered part of every default stayed on
+  the bonds: on the test fixture the junior bond ended every path with
+  71,673 outstanding, exactly the pool's recoveries. Bonds now retire with
+  the pool. At a price of 100 the structured OAS on the fixture moves from
+  252.4 to 282.2 bps.
+* `aggregate_cashflows()` allocates losses against the balance principal
+  leaves outstanding. Both were sized against the opening balance, so a
+  bond could be paid down and written down for the same amount and go
+  negative.
 * With a recovery lag, the defaults recovery basis now recovers the last
   `recovery_lag` months of defaults. The projection stopped at maturity, or
   as soon as the balance ran off, so those recoveries were never paid. Each

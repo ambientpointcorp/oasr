@@ -284,3 +284,38 @@ test_that("the parallel grid returns what the serial grid returns", {
 
   expect_equal(parallelised, serial)
 })
+
+test_that("recoveries are paid to the bonds, which retire with the pool", {
+  f <- oasr_fixture()
+  cf <- project_cashflows(f$asset_data, f$credit)
+  bonds <- aggregate_cashflows(cf, f$asset_data, f$deal_structure)
+  issued <- sum(f$deal_structure$bonds$balance)
+  expect_equal(issued, sum(f$asset_data$balance))   # the fixture tranches the pool
+
+  for (p in seq_along(bonds)) {
+    pool <- cf[[p]]
+    paid <- sum(pool[, 2, ]) + sum(pool[, 3, ]) + sum(pool[, 6, ])
+    expect_equal(sum(bonds[[p]][, 2, ]), paid, info = p)
+    expect_equal(sum(bonds[[p]][, 2, ]) + sum(bonds[[p]][, 4, ]), issued, info = p)
+    expect_equal(sum(bonds[[p]][dim(bonds[[p]])[1], 1, ]), 0, info = p)
+  }
+})
+
+test_that("a bond is not paid down and written down for the same balance", {
+  utils::data("sample_abs_data", package = "oasr", envir = environment())
+  loan <- sample_abs_data[1, ]
+  # one period: 95 of principal and 8 of realized loss against bonds of 90/10
+  cf <- array(0, c(1, 9, 1))
+  cf[1, 2, 1] <- 95
+  cf[1, 5, 1] <- 8
+  deal <- list(
+    bonds = data.frame(bond_id = c("A", "B"), balance = c(90, 10),
+                       coupon = c(0.04, 0.06)),
+    waterfall = list(principal = "sequential", interest = "sequential",
+                     losses = "reverse_sequential")
+  )
+  out <- aggregate_cashflows(list(cf), loan, deal)[[1]]
+  expect_equal(out[1, 2, ], c(90, 5))     # principal
+  expect_equal(out[1, 4, ], c(0, 5))      # loss limited to what principal left
+  expect_true(all(out[1, 1, ] >= 0))
+})
